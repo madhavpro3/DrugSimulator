@@ -1,84 +1,6 @@
 from scipy.integrate import solve_ivp
 import pandas as pd
 import numpy as np
-from libsbml import *
-import libsbml
-
-
-def get_odes_from_sbml(sbml_path):
-	reader = libsbml.SBMLReader()
-	doc = reader.readSBML(sbml_path)
-	model = doc.getModel()
-	species_list = model.getListOfSpecies()
-	reaction_list = model.getListOfReactions()
-	rate_rules = model.getListOfRules()
-	ode_strings = []
-
-	# species_list = model.getListOfSpecies()
-	param_list=model.getListOfParameters()
-	pnames=[e.name for e in param_list]
-	pvalues=[e.value for e in param_list]
-	punits=[model.getUnitDefinition(e.units).name if model.getUnitDefinition(e.units) is not None else "" for e in param_list]
-
-	specieslist=[]
-	snames,svalues,sunits,scomp=[],[],[],[]
-	comp_list=model.getListOfCompartments()
-	complist=[e.name for e in comp_list]
-
-
-	for species in species_list:
-		species_id = species.getId()
-		change_terms = []
-		# Loop through reactions to gather terms affecting this species
-		for reaction in reaction_list:
-		    kinetic_law = reaction.getKineticLaw()
-		    if kinetic_law is None:
-		        continue
-		    equation = kinetic_law.getFormula()
-		    # reactants decrease, products increase
-		    for reactant in reaction.getListOfReactants():
-		        if reactant.getSpecies() == species_id:
-		            stoich = reactant.getStoichiometry()
-		            change_terms.append(f"- {stoich} * ({equation})")
-		    for product in reaction.getListOfProducts():
-		        if product.getSpecies() == species_id:
-		            stoich = product.getStoichiometry()
-		            change_terms.append(f"+ {stoich} * ({equation})")
-
-		if len(change_terms)>0:
-			snames.append(species.name)
-			svalues.append(species.initial_concentration)
-			if model.getUnitDefinition(species.units):
-				sunits.append(model.getUnitDefinition(species.units).name)
-			else:
-				sunits.append("")
-			scomp.append(model.getCompartment(species.compartment).name)
-
-		# Assemble ODE as ddt([species]) = change_terms
-		ode_str = f"{species_id} = " + " ".join(change_terms)
-		ode_strings.append(ode_str)
-
-	# print(snames)
-
-	for rule in rate_rules:
-		if rule.isRate():
-			variable = rule.getVariable()
-			formula = rule.getFormula()
-			ode_str = f"{variable} = {formula}"
-			ode_strings.append(ode_str)
-
-	# Print or return ODEs
-	# for oinx,ode in enumerate(ode_strings):
-	# 	if ode.endswith("= "):
-	# 		continue
-	# 	code_readable,human_readable=readableeq(ode,model,pnames,snames,complist)
-	# 	print(code_readable)
-	# 	print("\n")
-	# print("Note: Check the dimensions. If the RHS is Volume*Conc./time, then divide by volume of the compartment species is in.")
-
-	param_df=pd.DataFrame({"name":pnames,"value":pvalues,"units":punits})
-	species_df=pd.DataFrame({"name":snames,"value":svalues,"units":sunits,"compartment":scomp})
-	return ode_strings,param_df,species_df
 
 class PKmodel:
 	def __init__(self,ncompartments=1,dosing='Y',doseamount_nmoles=2,hasTMDD='Y',targetconc=0):
@@ -476,4 +398,3 @@ class Dose:
 	# targetconc=0
 	# if hasTMDD=='Y':
 	# 	targetconc=input('What is the target steady state concentration in nM? ')
-
