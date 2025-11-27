@@ -1,5 +1,3 @@
-import requests
-import ollama
 import re
 from typing import List, Dict, Callable
 from pydantic import BaseModel
