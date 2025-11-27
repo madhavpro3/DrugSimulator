@@ -1,6 +1,4 @@
 from scipy.integrate import solve_ivp
-import matplotlib.pyplot as plt
-from matplotlib.pyplot import ion
 import pandas as pd
 import numpy as np
 from libsbml import *
@@ -478,3 +476,4 @@ class Dose:
 	# targetconc=0
 	# if hasTMDD=='Y':
 	# 	targetconc=input('What is the target steady state concentration in nM? ')
+
